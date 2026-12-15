@@ -77,7 +77,10 @@ jobs:
           APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
         run: |
           export GNUPGHOME="$(mktemp -d)"
-          printf '%s\n' "$APT_SIGNING_KEY" | gpg --batch --import
+          # gpg exits 2 on a mere warning (an armor header line it does
+          # not know, from however the key was pasted), having imported
+          # the key all the same. The fingerprint below is the real gate.
+          printf '%s\n' "$APT_SIGNING_KEY" | gpg --batch --import || true
           got="$(gpg --batch --with-colons --list-secret-keys | awk -F: '/^fpr/ { print $10; exit }')"
           if [ "$got" != "$FINGERPRINT" ]; then
             echo "::error::APT_SIGNING_KEY is key $got, not $FINGERPRINT"
