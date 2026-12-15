@@ -68,7 +68,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends apt-utils dpkg-dev
           ./build.sh build site
           cp cetrafs.asc site/
-          sed "s|@SITE_URL@|$SITE_URL|g; s|@FINGERPRINT@|$FINGERPRINT|g" index.html > site/index.html
+          cp -r static/. site/
+          python3 render-page.py site "$SITE_URL" "$FINGERPRINT"
           touch site/.nojekyll
 
       - name: Sign it
