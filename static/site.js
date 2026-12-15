@@ -18,6 +18,12 @@
   }
 
   document.querySelectorAll(".content pre").forEach(function (pre) {
+    // The button goes on a frame around the pre, not inside it: inside,
+    // it scrolls away with a long line and sits on top of the text.
+    var frame = document.createElement("div");
+    frame.className = "codeblock" + (pre.classList.contains("quick") ? " quick" : "");
+    pre.parentNode.insertBefore(frame, pre);
+    frame.appendChild(pre);
     var btn = document.createElement("button");
     btn.type = "button";
     btn.className = "code-copy-btn";
@@ -28,12 +34,16 @@
         btn.innerHTML = CHECK_ICON + "<span>Copied</span>";
         btn.classList.add("copied");
         setTimeout(function () {
-          btn.innerHTML = COPY_ICON + "<span>Copy</span>";
+          btn.innerHTML = COPY_ICON + "<span>" + (btn.dataset.label || "Copy") + "</span>";
           btn.classList.remove("copied");
         }, 1800);
       });
     });
-    pre.appendChild(btn);
+    btn.setAttribute("aria-label", pre.classList.contains("quick") ? "Copy all commands" : "Copy command");
+    if (pre.classList.contains("quick")) btn.dataset.label = "Copy all";
+    var label = btn.dataset.label || "Copy";
+    btn.innerHTML = COPY_ICON + "<span>" + label + "</span>";
+    frame.appendChild(btn);
   });
 
   var ORDER = ["auto", "light", "dark"];

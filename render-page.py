@@ -52,6 +52,52 @@ def packages(site):
     return "\n".join(rows)
 
 
+PROJECTS = {
+    "cetrafs/cetrafs": "cetrafs",
+    "cetrafs/cetrafs-proxmox": "Proxmox storage plugin",
+}
+
+
+def releases(site):
+    # manifest.txt is what build.sh served: <repo> <tag> <file> <size> <time>
+    rel = {}
+    with open(os.path.join(site, "manifest.txt"), encoding="utf-8") as f:
+        for line in f:
+            repo, tag, name, _, when = line.split()
+            pkg = name.split("_", 1)[0]
+            path = "pool/main/%s/%s/%s" % (pkg[0], pkg, name)
+            if HIDDEN.search(pkg) or not os.path.exists(os.path.join(site, path)):
+                continue
+            r = rel.setdefault((repo, tag), {"date": when[:10], "files": []})
+            r["date"] = min(r["date"], when[:10])
+            r["files"].append((pkg, path))
+    out = []
+    for repo, title in PROJECTS.items():
+        tags = sorted((t for (r, t) in rel if r == repo), key=vkey, reverse=True)
+        if not tags:
+            continue
+        out.append('<h3>%s</h3>' % html.escape(title))
+        out.append('<table class="packages releases">')
+        out.append("  <thead><tr><th>Version</th><th>Date</th><th>Download</th></tr></thead>")
+        out.append("  <tbody>")
+        for i, tag in enumerate(tags):
+            r = rel[(repo, tag)]
+            notes = "https://github.com/%s/releases/tag/%s" % (repo, tag)
+            files = " ".join(
+                '<a class="deb" href="%s">%s</a>' % (html.escape(p), html.escape(n))
+                for n, p in sorted(r["files"])
+            )
+            out.append(
+                '    <tr><td><a href="%s" rel="noopener">%s</a>%s</td><td>%s</td><td>%s</td></tr>'
+                % (html.escape(notes), html.escape(tag),
+                   ' <span class="badge">latest</span>' if i == 0 else "",
+                   r["date"], files)
+            )
+        out.append("  </tbody>")
+        out.append("</table>")
+    return "\n".join(out)
+
+
 def main():
     site, url, fpr = sys.argv[1:4]
     fpr = re.sub(r"\s+", "", fpr).upper()
@@ -71,6 +117,7 @@ def main():
         "@MARK22@": mark.replace("SIZE", "22"),
         "@GITHUB_ICON@": read("github.svg"),
         "@PACKAGES@": packages(site),
+        "@RELEASES@": releases(site),
         "@DATE@": time.strftime("%Y-%m-%d", time.gmtime()),
     }
     for k, v in subst.items():

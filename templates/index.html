@@ -54,6 +54,16 @@
 
 <div class="content">
 <h2>Install</h2>
+<p>Everything in one go, on Debian 13 or Proxmox VE 9:</p>
+<pre class="quick"><code>sudo curl -fsSL @SITE_URL@/cetrafs.asc -o /etc/apt/keyrings/cetrafs.asc
+echo "deb [signed-by=/etc/apt/keyrings/cetrafs.asc] @SITE_URL@ trixie main" \
+  | sudo tee /etc/apt/sources.list.d/cetrafs.list
+sudo apt update
+sudo apt install cetrafs-dkms cetrafs-tools
+# On Proxmox VE, the storage plugin as well:
+sudo apt install pve-storage-cetrafs pve-storage-cetrafs-ui</code></pre>
+
+<h3>Step by step</h3>
 <ol class="steps">
   <li>
     <p>Download the signing key</p>
@@ -89,11 +99,14 @@ sudo apt install cetrafs-dkms cetrafs-tools</code></pre>
 @PACKAGES@
   </tbody>
 </table>
+<p>The module ships as DKMS source and is built for the running kernel on
+install, and again on every kernel upgrade.</p>
+
+<h2>Releases</h2>
 <p>Every released version stays in the repository, so an older one can be
 installed for a rollback:</p>
 <pre><code>sudo apt install cetrafs-tools=&lt;version&gt; cetrafs-dkms=&lt;version&gt;</code></pre>
-<p>The module ships as DKMS source and is built for the running kernel on
-install, and again on every kernel upgrade.</p>
+@RELEASES@
 </div>
 </main>
 

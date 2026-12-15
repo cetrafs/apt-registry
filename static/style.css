@@ -141,29 +141,45 @@ main { flex: 1; }
 .steps > li > p:first-child { margin: 0; padding-top: 1px; font-weight: 600; }
 
 /* ---------- code blocks ---------- */
-.content pre {
+/* site.js wraps each pre in a .codeblock frame and puts the copy button on
+   the frame, so the button stays put while a long line scrolls under it. */
+.codeblock {
   position: relative;
+  margin: 12px 0 18px;
   background: var(--code-bg);
   border-radius: var(--radius-sm);
+}
+.content pre {
   margin: 12px 0 18px;
+  background: var(--code-bg);
+  border-radius: var(--radius-sm);
   padding: 18px 20px; overflow-x: auto;
   font-family: var(--font-mono); font-size: 13.5px; line-height: 1.7;
 }
-.content pre code { color: #E8EEF7; }
-.content pre .c { color: #7F8EAD; }
+.codeblock pre { margin: 0; padding-right: 116px; }
+.content pre code { color: #E8EEF7; white-space: pre; }
 .code-copy-btn {
-  position: absolute; top: 10px; right: 10px;
+  position: absolute; top: 12px; right: 12px;
   display: inline-flex; align-items: center; gap: 6px;
   padding: 6px 10px; border-radius: 7px;
-  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14);
+  background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.18);
   color: #E8EEF7; font-family: var(--font-sans); font-size: 12px; font-weight: 600;
-  cursor: pointer; opacity: 0; transition: opacity .12s, background .12s;
+  cursor: pointer; transition: background .12s;
 }
 .code-copy-btn svg { width: 13px; height: 13px; }
-pre:hover .code-copy-btn, .code-copy-btn:focus-visible { opacity: 1; }
-@media (hover: none) { .code-copy-btn { opacity: 1; } }
-.code-copy-btn:hover { background: rgba(255,255,255,.16); }
+.code-copy-btn:hover { background: rgba(255,255,255,.2); }
 .code-copy-btn.copied { color: #3ED996; }
+
+/* The one block that holds every command: bigger, framed in gold. */
+.codeblock.quick { border: 1px solid var(--mark-star); box-shadow: var(--shadow); }
+.codeblock.quick pre { padding: 22px 150px 22px 24px; font-size: 14px; }
+.codeblock.quick .code-copy-btn {
+  top: 14px; right: 14px; padding: 9px 16px; font-size: 13.5px;
+  background: var(--mark-star); border-color: var(--mark-star); color: #011346;
+}
+.codeblock.quick .code-copy-btn:hover { background: #F2C46B; }
+.codeblock.quick .code-copy-btn.copied { background: #3ED996; border-color: #3ED996; color: #011346; }
+.content h3 { font-size: 17px; margin: 30px 0 12px; }
 
 /* ---------- key + packages ---------- */
 .callout {
@@ -183,6 +199,11 @@ pre:hover .code-copy-btn, .code-copy-btn:focus-visible { opacity: 1; }
 .packages td:nth-child(2) { font-family: var(--font-mono); font-size: 13.5px; white-space: nowrap; }
 .packages td:last-child { color: var(--muted); }
 
+.releases td:last-child { color: var(--text); white-space: normal; }
+.releases td:first-child a { color: var(--accent); }
+.releases .deb { display: inline-block; margin: 2px 10px 2px 0; font-family: var(--font-mono); font-size: 12.5px; overflow-wrap: anywhere; }
+.badge { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--mark-star); color: #011346; font-family: var(--font-sans); font-size: 11px; font-weight: 700; vertical-align: 1px; }
+
 /* ---------- footer ---------- */
 .site-footer { border-top: 1px solid var(--border); background: var(--surface); padding: 30px 28px; color: var(--muted); font-size: 13px; }
 .footer-inner { max-width: 820px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; }
@@ -199,5 +220,9 @@ pre:hover .code-copy-btn, .code-copy-btn:focus-visible { opacity: 1; }
   .hero h1 { font-size: 30px; }
   .content { padding: 28px 16px 64px; }
   .site-footer { padding: 26px 16px; }
-  .packages td:last-child, .packages th:last-child { display: none; }
+  .packages:not(.releases) td:last-child, .packages:not(.releases) th:last-child { display: none; }
+  .releases td:nth-child(2), .releases th:nth-child(2) { display: none; }
+  /* On a phone the button gets its own row above the code instead of
+     taking a third of every line. */
+  .codeblock pre, .codeblock.quick pre { padding: 54px 16px 16px; }
 }
