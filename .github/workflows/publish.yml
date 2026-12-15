@@ -1,0 +1,122 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# Rebuild, sign and publish the apt repository at
+# https://cetrafs.com/apt-registry from the GitHub releases.
+#
+# Started by a cetrafs release (repository_dispatch), by hand, or once a
+# day as a fallback that also picks up cetrafs-proxmox releases. The
+# daily run stops early when the releases hold exactly what is already
+# published.
+#
+# Before deploying, a Debian 13 container runs apt update against the
+# result with the PUBLISHED key (cetrafs.asc in this repo), so a signing
+# secret that does not match the key users install fails here, not on
+# their machines.
+name: publish
+
+on:
+  repository_dispatch:
+    types: [release]
+  workflow_dispatch:
+  schedule:
+    - cron: '23 5 * * *'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  SITE_URL: https://cetrafs.com/apt-registry
+  # The one key this repository is signed with. A secret holding any
+  # other key is refused.
+  FINGERPRINT: 55B345703869995CB9BE8FD738911A78339C4A37
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.check.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Anything new since the last publish?
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ./build.sh manifest > manifest.new
+          if [ "${{ github.event_name }}" = schedule ] &&
+             curl -fsS "$SITE_URL/manifest.txt" -o manifest.old &&
+             cmp -s manifest.new manifest.old; then
+            echo "nothing new"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build the repository
+        if: steps.check.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends apt-utils dpkg-dev
+          ./build.sh build site
+          cp cetrafs.asc site/
+          sed "s|@SITE_URL@|$SITE_URL|g; s|@FINGERPRINT@|$FINGERPRINT|g" index.html > site/index.html
+          touch site/.nojekyll
+
+      - name: Sign it
+        if: steps.check.outputs.changed == 'true'
+        env:
+          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+        run: |
+          export GNUPGHOME="$(mktemp -d)"
+          printf '%s\n' "$APT_SIGNING_KEY" | gpg --batch --import
+          got="$(gpg --batch --with-colons --list-secret-keys | awk -F: '/^fpr/ { print $10; exit }')"
+          if [ "$got" != "$FINGERPRINT" ]; then
+            echo "::error::APT_SIGNING_KEY is key $got, not $FINGERPRINT"
+            exit 1
+          fi
+          for d in site/dists/*/; do
+            gpg --batch --yes --local-user "$FINGERPRINT" --digest-algo SHA512 \
+                --clearsign -o "$d/InRelease" "$d/Release"
+            gpg --batch --yes --local-user "$FINGERPRINT" --digest-algo SHA512 \
+                --armor --detach-sign -o "$d/Release.gpg" "$d/Release"
+          done
+          rm -rf "$GNUPGHOME"
+
+      - name: apt must accept it, on Debian 13, with the published key
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          docker run --rm -v "$PWD/site:/repo:ro" debian:13 sh -euc '
+            echo "deb [signed-by=/repo/cetrafs.asc] file:/repo trixie main" \
+              > /etc/apt/sources.list.d/cetrafs.list
+            apt-get update > /tmp/update.log 2>&1 || { cat /tmp/update.log; exit 1; }
+            cat /tmp/update.log
+            # "! grep" would not stop sh -e: a negated command never does.
+            if grep -E "^(W|E): " /tmp/update.log; then exit 1; fi
+            apt-cache policy cetrafs-dkms cetrafs-tools pve-storage-cetrafs pve-storage-cetrafs-ui
+            apt-get install -y --no-install-recommends --simulate cetrafs-dkms cetrafs-tools
+          '
+
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.check.outputs.changed == 'true'
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

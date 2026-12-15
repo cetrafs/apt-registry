@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cetrafs apt repository</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; color: #222; background: #fff; }
+  pre { background: #f4f4f4; padding: .8rem; overflow-x: auto; }
+  code { font-size: .9em; }
+  @media (prefers-color-scheme: dark) { body { color: #ddd; background: #161616; } pre { background: #262626; } a { color: #8cf; } }
+</style>
+</head>
+<body>
+<h1>cetrafs apt repository</h1>
+<p>Debian 13 (trixie) and Proxmox VE 9 packages for
+<a href="https://cetrafs.com/">cetrafs</a>, a clustered shared-disk filesystem,
+and its Proxmox storage plugin. Built from the
+<a href="https://github.com/cetrafs/cetrafs/releases">GitHub releases</a>.</p>
+
+<h2>Install</h2>
+<pre><code>sudo curl -fsSL @SITE_URL@/cetrafs.asc -o /etc/apt/keyrings/cetrafs.asc
+echo "deb [signed-by=/etc/apt/keyrings/cetrafs.asc] @SITE_URL@ trixie main" \
+  | sudo tee /etc/apt/sources.list.d/cetrafs.list
+sudo apt update
+sudo apt install cetrafs-dkms cetrafs-tools
+sudo apt install pve-storage-cetrafs pve-storage-cetrafs-ui   # Proxmox plugin, optional</code></pre>
+
+<p>Signing key fingerprint: <code>@FINGERPRINT@</code></p>
+<p>Check it before trusting the key:</p>
+<pre><code>gpg --show-keys /etc/apt/keyrings/cetrafs.asc</code></pre>
+
+<p>Every released version stays here, so an older one can be installed with
+<code>apt install cetrafs-tools=&lt;version&gt; cetrafs-dkms=&lt;version&gt;</code>.</p>
+</body>
+</html>
